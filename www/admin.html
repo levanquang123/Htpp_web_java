@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <h1>🛠 Admin Panel – Client Monitor</h1>
+    <p class="desc">Below is the list of connected clients and server info.</p>
+
+    <div class="info-box">
+        <p><strong>Total Active Clients:</strong> ##ACTIVE_CLIENTS##</p>
+    </div>
+
+    <table class="table">
+        <thead>
+        <tr>
+            <th>IP Address</th>
+            <th>Port</th>
+            <th>Connected Time</th>
+        </tr>
+        </thead>
+        <tbody>
+        ##CLIENT_ROWS##
+        </tbody>
+    </table>
+
+    <a class="btn" href="/">⬅ Back to Home</a>
+</div>
+
+</body>
+</html>

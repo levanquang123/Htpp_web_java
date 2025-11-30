@@ -8,26 +8,70 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class HttpServer {
-    private final int PORT = ServerConfig.PORT;
+
+    private ServerSocket serverSocket;
+    private volatile boolean running = false;   // Cho phép stop server
     public static List<String> activeClients = new ArrayList<>();
 
+    private final int port;
+
+    public HttpServer(int port) {
+        this.port = port;
+    }
+
+    // =============================
+    //          START SERVER
+    // =============================
     public void start() {
-        try (ServerSocket serverSocket = new ServerSocket(PORT)) {
-            System.out.println("HTTP Server running on port " + PORT);
+        try {
+            serverSocket = new ServerSocket(port);
+            running = true;
 
-            while (true) {
-                Socket client = serverSocket.accept();
+            System.out.println("HTTP Server running on port " + port);
 
-                String clientInfo = client.getInetAddress().getHostAddress()
-                        + ":" + client.getPort();
-                activeClients.add(clientInfo);
+            while (running) {
+                try {
+                    Socket client = serverSocket.accept();
 
-                ClientHandler handler = new ClientHandler(client);
-                new Thread(handler).start();
+                    String clientInfo = client.getInetAddress().getHostAddress()
+                            + ":" + client.getPort();
+
+                    synchronized (activeClients) {
+                        activeClients.add(clientInfo);
+                    }
+
+                    ClientHandler handler = new ClientHandler(client);
+                    new Thread(handler).start();
+
+                } catch (Exception ignore) {
+                    // Nếu server stop() thì accept() sẽ ném lỗi —> không làm gì
+                }
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
+            System.out.println("Server stopped or failed to start: " + e.getMessage());
+        }
+    }
+
+    // =============================
+    //           STOP SERVER
+    // =============================
+    public void stop() {
+        try {
+            running = false;
+
+            if (serverSocket != null && !serverSocket.isClosed()) {
+                serverSocket.close();
+            }
+
+            synchronized (activeClients) {
+                activeClients.clear();
+            }
+
+            System.out.println("HTTP Server stopped.");
+
+        } catch (Exception e) {
+            System.out.println("Error stopping server: " + e.getMessage());
         }
     }
 }

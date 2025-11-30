@@ -2,18 +2,26 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Quang HTTP Server</title>
+    <title>Quang's HTTP Server</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>Welcome to Quang's HTTP Server</h1>
-<p>This is a static page served from the <code>www</code> folder.</p>
-<p>Time: <span id="time"></span></p>
+
+<div class="container">
+    <h1>🚀 Welcome to Quang's HTTP Server</h1>
+    <p>This is a static page served by your custom-built Java HTTP Server.</p>
+
+    <div class="info-box">
+        <p><strong>Current Time:</strong> <span id="time"></span></p>
+        <p><strong>Your Visits:</strong> <span id="visits">loading...</span></p>
+    </div>
+
+    <a class="btn" href="/admin.html">Go to Admin Panel</a>
+</div>
+
 <script>
-    document.getElementById("time").innerText = new Date().toString();
+    document.getElementById('time').textContent = new Date().toString();
 </script>
-<p>Your Visits: <span id="vc"></span></p>
-<script>
-    document.getElementById("vc").innerText = document.cookie;
-</script>
+
 </body>
 </html>

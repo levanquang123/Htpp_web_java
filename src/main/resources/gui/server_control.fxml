@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.*?>
+
+<AnchorPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.quang.httpserver.gui.ServerControlController"
+            prefWidth="500" prefHeight="350">
+
+    <children>
+
+        <VBox spacing="12" alignment="TOP_LEFT" layoutX="30" layoutY="20">
+
+            <Label text="⚙ HTTP Server Configuration"
+                   style="-fx-font-size: 20; -fx-font-weight: bold;" />
+
+            <HBox spacing="10">
+                <Label text="Port:"/>
+                <TextField fx:id="portField" prefWidth="120" text="8080"/>
+            </HBox>
+
+            <HBox spacing="10">
+                <Label text="Web Root Folder:"/>
+                <TextField fx:id="rootField" prefWidth="250"/>
+                <Button text="Browse" onAction="#onBrowse"/>
+            </HBox>
+
+            <HBox spacing="12">
+                <Button fx:id="startButton" text="Start Server" style="-fx-background-color: #48bb78; -fx-text-fill: white;"
+                        onAction="#onStart"/>
+                <Button fx:id="stopButton" text="Stop Server" style="-fx-background-color: #f56565; -fx-text-fill: white;"
+                        onAction="#onStop" disable="true"/>
+            </HBox>
+
+            <Label fx:id="statusLabel" text="Status: STOPPED"
+                   style="-fx-font-size: 14; -fx-font-weight: bold;"/>
+
+        </VBox>
+
+    </children>
+</AnchorPane>
