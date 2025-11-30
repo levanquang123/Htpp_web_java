@@ -60,7 +60,13 @@ public class HttpResponse {
                 String.valueOf(body.getBytes(StandardCharsets.UTF_8).length));
 
         for (Map.Entry<String, String> e : headers.entrySet()) {
-            sb.append(e.getKey()).append(": ").append(e.getValue()).append("\r\n");
+            if (e.getKey().contains("_")) {
+                // value đã có dạng "Header-Name: value"
+                sb.append(e.getValue()).append("\r\n");
+            } else {
+                sb.append(e.getKey()).append(": ").append(e.getValue()).append("\r\n");
+            }
+
         }
 
         sb.append("\r\n");  // kết thúc header
@@ -68,4 +74,9 @@ public class HttpResponse {
 
         return sb.toString();
     }
+
+    public void addHeader(String name, String value) {
+        headers.put(name + "_" + headers.size(), name + ": " + value);
+    }
+
 }

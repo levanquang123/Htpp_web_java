@@ -1,46 +1,62 @@
 package com.quang.httpserver.server;
 
 import com.quang.httpserver.server.Middleware.AuthManager;
-import com.quang.httpserver.server.Middleware.CookieManager;
 
 import java.io.*;
 import java.net.Socket;
 
 public class ClientHandler implements Runnable {
+
     private final Socket client;
 
-    public ClientHandler(Socket socket) {
-        this.client = socket;
+    public ClientHandler(Socket client) {
+        this.client = client;
     }
 
     @Override
     public void run() {
         try {
-            BufferedReader in = new BufferedReader(
-                    new InputStreamReader(client.getInputStream()));
-            BufferedWriter out = new BufferedWriter(
-                    new OutputStreamWriter(client.getOutputStream()));
+            // ===== GHI NHẬN CLIENT VỪA KẾT NỐI =====
+            ClientTracker.addClient(client);
 
-            // Parse request thô
+            InputStream input = client.getInputStream();
+            OutputStream output = client.getOutputStream();
+
+            BufferedReader in = new BufferedReader(new InputStreamReader(input));
+            BufferedWriter out = new BufferedWriter(new OutputStreamWriter(output));
+
+            // ==== Parse HTTP Request ====
             HttpRequest request = HttpRequest.parse(in);
+            if (request == null) {
+                client.close();
+                return;
+            }
 
-            // Kiểm tra login
+            // ==== Basic Authentication ====
             if (!AuthManager.isAuthenticated(request)) {
-                HttpResponse response = HttpResponse.unauthorized();
-                out.write(response.build());
+                HttpResponse unauthorized = HttpResponse.unauthorized();
+                out.write(unauthorized.build());
                 out.flush();
                 client.close();
                 return;
             }
 
-            // Xử lý route
+            // ==== Route xử lý request ====
             HttpResponse response = Router.handle(request);
+
+            // ==== Send Response ====
             out.write(response.build());
             out.flush();
 
-            client.close();
         } catch (Exception e) {
             e.printStackTrace();
+        } finally {
+            // ===== XÓA CLIENT KHỎI DANH SÁCH KẾT NỐI =====
+            ClientTracker.removeClient(client);
+
+            try {
+                client.close();
+            } catch (Exception ignored) {}
         }
     }
 }

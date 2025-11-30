@@ -1,6 +1,7 @@
 package com.quang.httpserver.server;
 
 import com.quang.httpserver.config.ServerConfig;
+import com.quang.httpserver.server.Middleware.CookieManager;
 import com.quang.httpserver.utils.DateUtils;
 import com.quang.httpserver.utils.FileUtils;
 
@@ -12,6 +13,12 @@ public class Router {
         try {
             String path = req.path;
 
+            // ===== ADMIN PAGE =====
+            if ("/admin".equals(path)) {
+                return adminPage();
+            }
+
+            // Map "/" tới index.html
             if ("/".equals(path)) {
                 path = "/index.html";
             }
@@ -25,34 +32,48 @@ public class Router {
             // ====== CONDITIONAL GET ======
             String ifModifiedSinceHeader = req.headers.get("If-Modified-Since");
 
-            long lastModified = file.lastModified();  // mili-second timestamp
+            long lastModified = file.lastModified();
             String lastModifiedHttp = DateUtils.formatHttpDate(lastModified);
 
-            // Client có gửi If-Modified-Since?
             if (ifModifiedSinceHeader != null) {
                 long ifModifiedSince = DateUtils.parseHttpDate(ifModifiedSinceHeader);
 
-                // Nếu file CHƯA thay đổi → trả 304
-                // So sánh theo giây để tránh lệch mili-giây
-                if (ifModifiedSince > 0 && (lastModified / 1000) <= (ifModifiedSince / 1000)) {
+                if (ifModifiedSince > 0 &&
+                        (lastModified / 1000) <= (ifModifiedSince / 1000)) {
+
                     HttpResponse res = new HttpResponse();
                     setStatus(res, "HTTP/1.1 304 Not Modified");
-                    res.setHeader("Last-Modified", lastModifiedHttp);
+                    res.addHeader("Last-Modified", lastModifiedHttp);
                     res.setBody("");
                     return res;
                 }
-
             }
 
-            // ====== Trường hợp phải trả file đầy đủ ======
+            // ====== TRẢ FILE ĐẦY ĐỦ ======
             String body = FileUtils.readFileAsString(file);
             HttpResponse res = HttpResponse.okHtml(body);
 
-            // Gửi Last-Modified về cho browser cache
-            res.setHeader("Last-Modified", lastModifiedHttp);
+            // ====== COOKIE DEMO ======
+            String sessionId = CookieManager.getCookie(req, "sessionId");
 
-            // Content-Type theo file
-            res.setHeader("Content-Type", FileUtils.guessContentType(file.getName()));
+            if (sessionId == null) {
+                sessionId = "S" + System.currentTimeMillis();
+                res.addHeader("Set-Cookie",
+                        "sessionId=" + sessionId + "; Path=/; HttpOnly");
+            }
+
+            String visit = CookieManager.getCookie(req, "visitCount");
+            int visitCount = (visit == null) ? 1 : (Integer.parseInt(visit) + 1);
+
+            res.addHeader("Set-Cookie",
+                    "visitCount=" + visitCount + "; Path=/");
+
+            // ====== Last-Modified ======
+            res.addHeader("Last-Modified", lastModifiedHttp);
+
+            // ====== Content-Type ======
+            res.setHeader("Content-Type",
+                    FileUtils.guessContentType(file.getName()));
 
             return res;
 
@@ -73,5 +94,32 @@ public class Router {
             f.setAccessible(true);
             f.set(res, statusLine);
         } catch (Exception ignored) {}
+    }
+
+    // ===== ADMIN PAGE HTML =====
+    private static HttpResponse adminPage() {
+
+        StringBuilder html = new StringBuilder();
+
+        html.append("<html><head><title>Admin</title></head><body>");
+        html.append("<h1>Active Clients</h1>");
+        html.append("<ul>");
+
+        for (var entry : ClientTracker.getActiveClients().entrySet()) {
+            html.append("<li>")
+                    .append(entry.getKey())
+                    .append(" (connected at: ")
+                    .append(entry.getValue())
+                    .append(")</li>");
+        }
+
+        html.append("</ul>");
+        html.append("<p>Total active clients: ")
+                .append(ClientTracker.getActiveClients().size())
+                .append("</p>");
+
+        html.append("</body></html>");
+
+        return HttpResponse.okHtml(html.toString());
     }
 }

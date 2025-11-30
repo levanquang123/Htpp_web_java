@@ -8,9 +8,12 @@
 <h1>Welcome to Quang's HTTP Server</h1>
 <p>This is a static page served from the <code>www</code> folder.</p>
 <p>Time: <span id="time"></span></p>
-
 <script>
     document.getElementById("time").innerText = new Date().toString();
+</script>
+<p>Your Visits: <span id="vc"></span></p>
+<script>
+    document.getElementById("vc").innerText = document.cookie;
 </script>
 </body>
 </html>
